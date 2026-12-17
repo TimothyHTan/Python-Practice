@@ -1,6 +1,6 @@
 import { problems, modules, files, plan } from './problems.js?v=5';
 import { isSolved, markSolved, doneOnDay, dayItems, todayIndex, difficulty, difficultyLabel } from './progress.js?v=5';
-import { sameOutput } from './grade.js?v=5';
+import { sameOutput, normalize } from './grade.js?v=5';
 import { flash } from './badge.js?v=5';
 import { createEditor } from './editor.js?v=6';
 import * as python from './python.js?v=6';
@@ -18,6 +18,25 @@ const store = {
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 const show = (s) => (s === '' ? '(nothing)' : s);
+
+// Program output, one row per line. A plain <pre> hides a blank first line (HTML drops a newline right after
+// the tag), so blank lines get a visible marker.
+function outLines(text) {
+  if (normalize(text) === '') return '<span class="ln none">(nothing)</span>';
+  return normalize(text).split('\n').map((l) => `<span class="ln${l === '' ? ' blank' : ''}">${esc(l)}</span>`).join('');
+}
+
+// The first difference in words, for a failed case: blank lines and missing lines are easy to miss.
+function diffNote(expected, got) {
+  const want = normalize(expected).split('\n'), have = normalize(got).split('\n');
+  const i = have.findIndex((l, n) => l !== want[n]);
+  if (i === -1) return want.length > have.length ? `Your output stops after line ${have.length}: ${want.length - have.length} more line${want.length - have.length === 1 ? '' : 's'} expected.` : '';
+  if (have[i] === '' && want[i] !== '') return `Line ${i + 1} of your output is empty, but a line with text was expected there.`;
+  if (want[i] === undefined) return `Your output has ${have.length - want.length} extra line${have.length - want.length === 1 ? '' : 's'} at the end.`;
+  if (want[i] === '') return `Line ${i + 1} should be empty, but yours has text.`;
+  if (have[i].trim() === want[i].trim()) return `Line ${i + 1} has the right text but different spaces at the start.`;
+  return `Line ${i + 1} is the first line that differs.`;
+}
 
 // The hash picks the problem; without one (the nav's Practice link) reopen the last problem you were on.
 const byId = (id) => problems.find((p) => p.id === id);
@@ -94,7 +113,7 @@ function renderList() {
       <ol>${list.map((p) => `
         <li><button data-id="${p.id}" aria-current="${p === current}">
           <span>${esc(p.title)}</span>
-          <span class="tags">${difficulty(p.difficulty)}${p.school ? `<span class="pf" title="Pre-final problem ${p.school}">PF ${p.school}</span>` : ''}${isSolved(p.id) ? '<span class="done" aria-label="solved">✓</span>' : ''}</span>
+          <span class="tags">${difficulty(p.difficulty)}${p.school ? `<span class="pf" title="Pre-final problem ${p.school}">PF ${p.school}</span>` : ''}${p.final ? `<span class="pf" title="2024 final problem ${p.final}">F ${p.final}</span>` : ''}${isSolved(p.id) ? '<span class="done" aria-label="solved">✓</span>' : ''}</span>
         </button></li>`).join('')}</ol>
     </details></li>`;
   }).join('');
@@ -140,7 +159,7 @@ const otherFiles = (t) => Object.entries(t.files ?? {}).map(([name, content]) =>
 function ioBlock(t) {
   return `${otherFiles(t)}<div class="example">
     <div><h3>Input</h3><pre>${esc(show(t.input))}</pre></div>
-    <div><h3>Output</h3><pre>${esc(t.output)}</pre></div>
+    <div><h3>Output</h3><pre class="lines">${outLines(t.output)}</pre></div>
   </div>`;
 }
 
@@ -162,7 +181,7 @@ function load() {
   store.set('last', current.id);
   if (location.hash.slice(1) !== current.id) history.replaceState(null, '', '#' + current.id);
   document.title = `${current.title} · Vertical World`;
-  const kind = current.school ? `Pre-final problem ${current.school}` : current.module === 'basics' ? 'Warm-up' : 'Drill';
+  const kind = current.school ? `Pre-final problem ${current.school}` : current.final ? `2024 final problem ${current.final}` : current.module === 'basics' ? 'Warm-up' : 'Drill';
   $('problem').innerHTML = `
     <div class="plan-bar" id="plan-bar" hidden></div>
     <h1>${esc(current.title)}</h1>
@@ -171,6 +190,7 @@ function load() {
     ${current.note ? `<p class="callout">${inline(current.note)}</p>` : ''}
     <h2>Task</h2>
     ${current.description.map((d) => `<p>${inline(d)}</p>`).join('')}
+    ${current.given ? `<pre class="solution given">${esc(current.given)}</pre>` : ''}
     ${current.files ? `<h2>Files your program can open</h2>${current.files.map(filePreview).join('')}` : ''}
     <h2>Example</h2>
     ${current.tests.filter((t) => t.sample).map(ioBlock).join('')}
@@ -277,10 +297,11 @@ async function submit(samplesOnly) {
           <summary><span>Case ${i + 1}${t.sample ? '' : ' (hidden)'}</span><span class="tag">${ok ? 'Passed' : r.error ? 'Error' : 'Wrong output'}</span></summary>
           <div class="io">
             <div><h4>Input</h4><pre>${esc(show(t.input))}${t.files ? `\n(with a different ${esc(Object.keys(t.files).join(', '))})` : ''}</pre></div>
-            <div><h4>Expected</h4><pre>${esc(t.output)}</pre></div>
-            <div><h4>Your output</h4><pre>${esc(show(r.output))}</pre></div>
-            ${r.error ? `<div class="wide"><h4>Error</h4><pre>${esc(r.error)}</pre></div>` : ''}
+            <div><h4>Expected</h4><pre class="lines">${outLines(t.output)}</pre></div>
+            <div><h4>Your output</h4><pre class="lines">${outLines(r.output)}</pre></div>
           </div>
+          ${!ok && !r.error && diffNote(t.output, r.output) ? `<div class="io"><div><h4>Difference</h4><pre>${esc(diffNote(t.output, r.output))}</pre></div></div>` : ''}
+          ${r.error ? `<div class="io"><div><h4>Error</h4><pre>${esc(r.error)}</pre></div></div>` : ''}
         </details>`).join('')}`;
     $('explain')?.addEventListener('click', () =>
       askAI('explain', `${editor.getValue()}\n\nRESULT:\n${lastFailure}`));
@@ -323,10 +344,10 @@ async function runConsole() {
   }
 }
 
-/* AI tutor (local Claude Code or Codex CLI via server.py) */
+/* AI tutor (local Claude Code, Codex, or Antigravity CLI via server.py) */
 function problemText() {
   const samples = current.tests.filter((t) => t.sample).map((t) => `Input: ${show(t.input)}\nOutput:\n${t.output}`).join('\n\n');
-  return `${current.title}\n${current.description.join('\n').replace(/`/g, '')}\n\n${samples}`;
+  return `${current.title}\n${current.description.join('\n').replace(/`/g, '')}${current.given ? `\n\nGiven code:\n${current.given}` : ''}\n\n${samples}`;
 }
 
 // The tutor log is kept per problem so earlier answers are still there when you come back.
@@ -334,6 +355,7 @@ const KIND_LABEL = { pseudo: 'Plan check', hint: 'Hint', explain: 'Why it failed
 const MODEL_LABEL = { '': 'Default model', haiku: 'Haiku 5.5', sonnet: 'Sonnet 5.5', opus: 'Opus 5.5', fable: 'Fable 5.2' };
 const EFFORT_LABEL = { '': 'default effort', low: 'low effort', medium: 'medium effort', high: 'high effort', xhigh: 'extra high effort', max: 'max effort' };
 const aiModel = $('ai-model'), aiEffort = $('ai-effort');
+const modelLabel = (id) => MODEL_LABEL[id] ?? [...aiModel.options].find((o) => o.value === id)?.textContent ?? id;
 
 // The helper chat (click the 3D gem). Inserted code goes on its own line at the cursor.
 initHelper({
@@ -382,7 +404,7 @@ function renderLog() {
   $('ai-log').innerHTML = entries.length ? entries.map((m) => `
     <li class="msg msg-${m.kind}${m.error ? ' error' : ''}${m.pending ? ' pending' : ''}">
       <header><strong>${KIND_LABEL[m.kind]}</strong>
-        <span>${esc(MODEL_LABEL[m.model] ?? m.model)} · ${EFFORT_LABEL[m.effort] ?? m.effort} · ${new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+        <span>${esc(modelLabel(m.model))} · ${EFFORT_LABEL[m.effort] ?? m.effort} · ${new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
       </header>
       <p>${inline(m.text)}</p>
     </li>`).join('') : '<li class="ai-empty">Ask for a hint or check your plan. Answers collect here, newest first.</li>';

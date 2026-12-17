@@ -239,6 +239,7 @@ li.CodeMirror-hint-active .hint-kind { color: #dbe8ff; }
   margin: 0; padding: 14px 16px; border-radius: 8px; background: var(--ink); color: var(--paper);
   font-size: 13.5px; line-height: 1.55; overflow-x: auto;
 }
+.solution.given { margin: 4px 0 16px; }
 .example { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .example h3 { font-size: 13px; font-weight: 600; color: #55657f; margin: 0 0 4px; }
 .example pre {
@@ -391,6 +392,10 @@ select:hover { border-color: var(--paper-dim); }
   margin: 0; padding: 10px; background: #0f1a31; border-radius: 6px;
   font-size: 13px; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto;
 }
+/* Output shown one row per line (practice.js outLines) so blank lines stay visible. */
+pre.lines .ln { display: block; }
+pre.lines .ln.blank::before { content: "\200b"; } /* keeps the empty row its height */
+pre.lines .ln.none { color: var(--paper-dim); }
 .result-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 12px; }
 .summary-line { font-weight: 700; font-size: 18px; margin: 0; }
 .summary-line.pass { color: var(--pass); }

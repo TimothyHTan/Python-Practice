@@ -138,12 +138,48 @@ This file is SHORT, but it has: commas, colons; and a tab	here.
 Zebras zigzag -- xylophones quiz you.
 """
 
+# 2024 final, problem 10. An original retelling (not Hemingway's text) in the same shape as the exam's file:
+# blank lines that still count as lines, a non-English letter (é), digits, and no j or z, so they tie at 0.
+SEA_FILE = "The Old Man and the Sea.txt"
+SEA = """For eighty-four days the old fisherman had come home with an empty boat.
+Each morning he carried the mast, the coiled lines and the harpoon down to the shore.
+The boy had fished beside him for 40 days, until his father sent him to a luckier crew.
+Still, every evening the boy waited on the sand to help him carry the gear.
+
+"Tomorrow is day 85," the old man said. "Eighty-five is a good number."
+They sat outside the little café by the harbour and argued about baseball.
+His hands were brown and scarred from years of pulling heavy cords.
+\tOnly his eyes still looked young: bright, stubborn and the colour of the sea.
+
+Before dawn he rowed out past the reef, farther than the others ever went.
+Flying fish broke the surface; a frigate bird circled over the dark water.
+At noon something took the bait, softly at first, then with enormous weight.
+"Now," he whispered, and braced the line across his shoulders.
+The fish towed the skiff north-west all afternoon, all night and into the next day.
+His left hand cramped. He ate raw tuna to keep up his strength and spoke to the fish.
+"You are my brother," he told it, "but before the sun sets one of us must lose."
+On the third morning the great marlin rose, silver and purple, and circled the boat.
+He drove the harpoon down with every bit of strength he had left.
+Then the sharks came: a mako first, then the shovel-nosed ones, quick and hungry.
+He fought them with the knife, the club and the broken tiller, again and again.
+When he reached the harbour, only the white skeleton remained, 18 feet long.
+He climbed the hill, fell asleep face down, and dreamed of lions on a far-off beach.
+"""
+SEA_B = "ABC abc\nZZZ zz!\nQuick 123"  # 3 lines, no newline at the end
+SEA_C = """
+
+École, Élève, naïve, Ærø!
+Jazz JAZZ jazz? 2024
+quick brown fox
+"""  # starts with 2 empty lines; the accented letters are not English letters
+
 FILES = {
     "sensor-data-1k.txt": sensor_file(),
     "2012-19sport.csv": sports_csv(),
     "info.txt": INFO,
     "poem.txt": POEM,
     "grades.csv": GRADES,
+    SEA_FILE: SEA,
 }
 
 # ---------------------------------------------------------------- modules
@@ -171,11 +207,13 @@ MODULES = [
     {"id": "loops", "title": "Loops and recursion", "read": read("level-3", "level-6", "cat-loops")},
     {"id": "files", "title": "Files and CSV", "read": read("level-9", "level-10", "cat-files")},
     {"id": "text", "title": "Text and ciphers", "read": read("level-2", "level-5", "cat-convert")},
+    {"id": "finals", "title": "2024 final exam", "read": read("reference", "cat-print", "cat-text")},
 ]
 
 # ---------------------------------------------------------------- problems
 # Fields: id, module, title, description (list; `code` in backticks), starter, solution,
-# tests [(input, sample?)], optional: files, school (pre-final number), tips, note.
+# tests [(input, sample?)], optional: files, school (pre-final number), final (2024 final number),
+# given (code the exam hands you, shown as a block under the task), tips, note.
 
 P = []
 
@@ -932,6 +970,249 @@ print(result)
 ''',
         tests=[("3\nKhoor, Zruog!", True), ("7\nAol mpuhs pz uvd!", False), ("29\nKhoor", False), ("-1\nzab", False)])
 
+# ---- 2024 final exam (10 problems, translated from the school's platform)
+# Tests are ordered so the exam's own examples come first. The first half are shown as samples,
+# the rest are hidden and aimed at the usual ways to get these wrong.
+
+problem(id="fn-triangle", module="finals", final=1, title="Star triangle",
+        description=["Read a whole number `N` and print a triangle of `*` characters.",
+                     "Line 1 has 1 star, line 2 has 2 stars, line 3 has 3 stars, and so on. The last line has `N` stars.",
+                     "Use `input()` with no prompt text: `input(\"Enter N: \")` prints the prompt and fails every test."],
+        starter="n = int(input())\n",
+        tips=["`print(\"*\" * i)` prints `i` stars on one line.",
+              "`range(1, n + 1)`: starting at 0 prints an empty first line, stopping at `n` drops the last line.",
+              "No spaces in front of the stars: this is not a centred pyramid.",
+              "`N = 0` prints nothing at all."],
+        solution='''n = int(input())
+
+for i in range(1, n + 1):
+    print("*" * i)
+''',
+        tests=[("4", True), ("6", True), ("1", False), ("10", False), ("0", False), ("15", False)])
+
+problem(id="fn-random", module="finals", final=2, title="Random integer from a seed",
+        description=["Use the `random` library. Read a whole number and use it as the random seed.",
+                     "Then generate one random integer from 0 to 100 (both included) and print it.",
+                     "With the same seed, Python always gives the same \"random\" number, so the output can be checked."],
+        starter="import random\n\n",
+        tips=["The seed must be the number, not the text: `random.seed(\"12\")` gives a different result from `random.seed(12)`.",
+              "`random.randint(0, 100)` includes both ends. `randrange(0, 100)` and `randint(1, 100)` give different numbers.",
+              "Seed first, then call `randint` exactly once. Any other `random` call in between changes the answer."],
+        solution='''import random
+
+n = int(input())
+random.seed(n)
+print(random.randint(0, 100))
+''',
+        tests=[("12", True), ("0", True), ("7", True), ("2024", False), ("-5", False), ("99999999999", False),
+               ("170", False)])  # 170 gives exactly 100: randrange(0, 100) gives 44 instead
+
+problem(id="fn-width", module="finals", final=3, title="Right-align with a fill character",
+        description=["Read a width from the user. Print the string `PYTHON` right-aligned in that width, with `*` as the fill character.",
+                     "On the exam this was a fill-in-the-blanks question: complete the two blanks in the `format` line of the code below.",
+                     "If the width is smaller than the string, print the string unchanged (no stars, nothing cut off)."],
+        given='w = input()  # the output width\ns = "PYTHON"\nprint("{____1____}".format(____2____))\n',
+        starter='w = input()\ns = "PYTHON"\n',
+        tips=["The format spec is fill, then alignment, then width: `{:*>10}`.",
+              "`>` is right-align. `<` is left and `^` is centre.",
+              "The width can be a nested field: `\"{0:*>{1}}\".format(s, w)`.",
+              "If you build the stars yourself with `\"*\" * (w - 6)`, remember `w` is text until you convert it."],
+        solution='''w = input()  # the output width
+s = "PYTHON"
+print("{0:*>{1}}".format(s, int(w)))
+''',
+        tests=[("10", True), ("15", True), ("8", True), ("6", False), ("3", False), ("30", False)])
+
+problem(id="fn-arith", module="finals", final=4, title="Four operations on two integers",
+        description=["Read two positive whole numbers `A` and `B`, one per line. The inputs and results all fit in an int, and `B` is never 0.",
+                     "Print 4 lines, the sum, difference, product and quotient, each in the form `A op B = result`.",
+                     "Use normal division `/`. Print the result exactly as Python prints it, with no rounding: `2 / 4 = 0.5`."],
+        starter="a = int(input())\nb = int(input())\n",
+        tips=["`/` always gives a float, even when it divides evenly: `10 / 5` is `2.0`, and the test expects `2.0`.",
+              "Don't round the quotient or use `:.2f`: `7 / 3` must print every digit Python gives.",
+              "Not `//`: that's floor division.",
+              "Spaces matter: `2 + 4 = 6`, with a space on both sides of the operator and the `=`."],
+        solution='''a = int(input())
+b = int(input())
+
+print(f"{a} + {b} = {a + b}")
+print(f"{a} - {b} = {a - b}")
+print(f"{a} * {b} = {a * b}")
+print(f"{a} / {b} = {a / b}")
+''',
+        tests=[("2\n4", True), ("7\n3", True), ("15\n4", True), ("10\n5", False), ("123456789\n987654321", False),
+               ("99999\n3", False)])
+
+problem(id="fn-leibniz", module="finals", final=5, title="Pi from the Leibniz series",
+        description=["The Leibniz series adds up to a quarter of pi: `1/1 - 1/3 + 1/5 - 1/7 + 1/9 - ... = pi/4`.",
+                     "Read a positive decimal number, the threshold. Add up the series term by term, but only add terms whose absolute value is greater than the threshold: stop at the first term that is not.",
+                     "Print 4 times the sum with 8 decimals. The exam gave this code: fill in the function.",
+                     "The input can be written in scientific notation, like `1e-6`."],
+        given=('def leibniz_of_pi(error):\n    """Takes the threshold the user typed and returns the value of pi."""\n'
+               '    # ==================================================\n    # your code here\n'
+               '    # ==================================================\n\n\n'
+               'if __name__ == "__main__":\n    threshold = float(input())\n'
+               '    print("{:.8f}".format(leibniz_of_pi(threshold)))  # 8 decimals\n'),
+        starter='def leibniz_of_pi(error):\n    pass\n\n\nif __name__ == "__main__":\n    threshold = float(input())\n    print("{:.8f}".format(leibniz_of_pi(threshold)))\n',
+        tips=["Term `i` (counting from 0) is `(-1) ** i / (2 * i + 1)`.",
+              "\"Greater than\" means a term exactly equal to the threshold is not added: `0.2` is exactly the term `1/5`.",
+              "Check the term before you add it, not after, or you add one term too many.",
+              "Multiply by 4 at the end."],
+        solution='''def leibniz_of_pi(error):
+    """Takes the threshold the user typed and returns the value of pi."""
+    total = 0
+    i = 0
+    while True:
+        term = (-1) ** i / (2 * i + 1)
+        if abs(term) <= error:
+            break
+        total = total + term
+        i = i + 1
+    return total * 4
+
+
+if __name__ == "__main__":
+    threshold = float(input())
+    print("{:.8f}".format(leibniz_of_pi(threshold)))  # 8 decimals
+''',
+        tests=[("0.000002", True), ("1e-6", True), ("0.5", True), ("0.2", False), ("0.04", False), ("1e-4", False),
+               ("3e-5", False)])
+
+problem(id="fn-dollar-yuan", module="finals", final=6, title="Currency conversion: dollars and yuan",
+        description=["Convert between US dollars and Chinese yuan. Dollars are written with `$`, yuan with `\u00a5`.",
+                     "The first line is a positive amount that ends with the currency symbol, like `58$` or `100\u00a5`. The second line is the exchange rate (yuan per dollar), a positive decimal.",
+                     "Print the amount in the other currency with 2 decimals, followed by its symbol: `391.50\u00a5` or `14.60$`.",
+                     "If anything is wrong (no symbol or a different one, an amount or rate that isn't a number, or an amount or rate that isn't positive) print `Data error!`."],
+        note="The yuan sign is `\u00a5`. If your keyboard doesn't have it, copy it from this page.",
+        starter="amount = input().strip()\nrate = input().strip()\n",
+        tips=["Dollars to yuan: multiply by the rate. Yuan to dollars: divide by it.",
+              "The output symbol is the other currency's, not the one you read.",
+              "`0` is not positive, and a rate of `0` would also crash the division.",
+              "`float(\"abc\")` raises `ValueError`: catch it and print `Data error!` instead of crashing.",
+              "Check the amount and the rate separately: both must be above 0. Checking only the result misses a negative amount times a negative rate."],
+        solution='''amount = input().strip()
+rate = input().strip()
+
+try:
+    r = float(rate)
+    if amount.endswith("$"):
+        value = float(amount[:-1])
+        if value > 0 and r > 0:
+            print(f"{value * r:.2f}\u00a5")
+        else:
+            print("Data error!")
+    elif amount.endswith("\u00a5"):
+        value = float(amount[:-1])
+        if value > 0 and r > 0:
+            print(f"{value / r:.2f}$")
+        else:
+            print("Data error!")
+    else:
+        print("Data error!")
+except ValueError:
+    print("Data error!")
+''',
+        tests=[("58$\n6.75", True), ("100\u00a5\n6.85", True), ("58\n6.75", True),
+               ("0$\n6.75", False), ("12.5\u00a5\n0", False), ("abc$\n7", False), ("100$\n-6.5", False),
+               ("-10\u00a5\n-6.85", False)])
+
+problem(id="fn-train-seat", module="finals", final=7, title="Train seat position",
+        description=["On Chinese high-speed trains, first class has 4 seats per row (2+2) named `A C D F`. Second class has 5 seats per row (3+2) named `A B C D F`.",
+                     "`A` and `F` are window seats, `C` and `D` are next to the aisle, and `B` is the middle seat of the three. Rows are numbered 1 to 17. The letter can be upper or lower case.",
+                     "The input is a seat number: a row number followed by one letter, like `12F`. Print `window`, `aisle` or `middle`. If it is not a valid seat, print `input error`."],
+        starter="seat = input().strip()\n",
+        tips=["The letter is the last character: `seat[-1]`. The row is everything before it: `seat[:-1]`.",
+              "There is no seat `E`.",
+              "Check the row is digits before calling `int()`: `C` alone has an empty row, and `12AB` has the row `12A`.",
+              "Both ends count: rows `1` and `17` are valid, `0` and `18` are not.",
+              "`.upper()` the letter so `7b` works."],
+        solution='''seat = input().strip()
+row = seat[:-1]
+letter = seat[-1:].upper()
+
+if row.isdigit() and 1 <= int(row) <= 17:
+    if letter == "A" or letter == "F":
+        print("window")
+    elif letter == "C" or letter == "D":
+        print("aisle")
+    elif letter == "B":
+        print("middle")
+    else:
+        print("input error")
+else:
+    print("input error")
+''',
+        tests=[("12F", True), ("2C", True), ("9b", True), ("18A", True), ("17a", False), ("0D", False), ("5E", False),
+               ("C", False)])
+
+problem(id="fn-dedupe-sort", module="finals", final=8, title="Remove duplicates and sort",
+        description=["Read a non-empty string. Remove the repeated characters, then print the characters left in order from smallest to largest, as one new string.",
+                     "Every character counts, including spaces and punctuation. \"Smallest\" means Python's normal string order."],
+        starter="s = input()\n",
+        tips=["`set(s)` removes duplicates, `sorted(...)` puts them in order and gives a list, `\"\".join(...)` turns the list back into a string.",
+              "A space sorts before every letter and digit, so if the input has a space the output starts with one. Don't `strip()` it.",
+              "Python's order: space, punctuation like `!`, digits, upper case, lower case.",
+              "Printing the list prints the brackets and quotes: join it first."],
+        solution='''s = input()
+print("".join(sorted(set(s))))
+''',
+        tests=[("Life is short, you need Python!", True), ("banana", True), ("aaaa", True), ("cba321CBA", True),
+               ("Hello World", False), ("Python 3.12, python 3.13!", False), ("a b  c", False), ("!!??..", False)])
+
+problem(id="fn-phonebook", module="finals", final=9, title="Phone book lookup",
+        description=["The program has the dictionary below. Read a name. If it is in the dictionary print `name:phone` (a colon, no spaces), otherwise print `Data does not exist`.",
+                     "Names must match exactly, including upper and lower case."],
+        given='dict1 = {"Zhao Guanghui": "13299887777", "Trump": "814666888", "Putin": "522888666", "Wu Jing": "13999887777"}\n',
+        starter='dict1 = {"Zhao Guanghui": "13299887777", "Trump": "814666888", "Putin": "522888666", "Wu Jing": "13999887777"}\nname = input()\n',
+        tips=["`name in dict1` checks the keys, not the phone numbers.",
+              "`dict1[name]` crashes with `KeyError` for a missing name: check first, or use `dict1.get(name)`.",
+              "Don't use `in` on a string to search: `\"Wu\" in \"Wu Jing\"` is `True`, but `Wu` is not a name in the book.",
+              "No space after the colon: `Putin:522888666`."],
+        solution='''dict1 = {"Zhao Guanghui": "13299887777", "Trump": "814666888", "Putin": "522888666", "Wu Jing": "13999887777"}
+name = input()
+
+if name in dict1:
+    print(f"{name}:{dict1[name]}")
+else:
+    print("Data does not exist")
+''',
+        tests=[("Zhao Guanghui", True), ("Biden", True), ("Putin", True), ("Wu Jing", True), ("Trump", False),
+               ("trump", False), ("13299887777", False), ("Wu", False)])
+
+problem(id="fn-letter-count", module="finals", final=10, title="Count letters in the first n lines",
+        description=[f"Read the file `{SEA_FILE}` (open it by that exact name, spaces included). The input is a positive whole number `n`.",
+                     "Count how many times each English letter `a` to `z` appears in the first `n` lines. Upper case counts as lower case. If the file has fewer than `n` lines, count the whole file.",
+                     "Print all 26 letters, one per line, as `e count is 179`, with the count right-aligned in 3 characters (`s count is  92`). Sort by count, highest first. Letters with the same count go in alphabetical order, and letters that never appear are printed with `0`.",
+                     "Every line counts towards `n`, empty lines too. Only `a` to `z` are English letters: `\u00e9` is not an `e`."],
+        files=[SEA_FILE],
+        note="The story in this file is a short retelling written for this site, not the book's text. The exam's file had the same kind of content, so the same code works on both.",
+        starter=f'f = open("{SEA_FILE}", "r", encoding="utf-8")\nn = int(input())\n',
+        tips=["`f.readline()` reads one line each time you call it. Once the file runs out it returns `\"\"`, so a too-big `n` is safe.",
+              "Start the dictionary with all 26 letters at 0, or the letters that never appear are missing from the output.",
+              "`c.isalpha()` is `True` for `\u00e9`. Check `\"a\" <= c <= \"z\"` after `.lower()`, or use `string.ascii_lowercase`.",
+              "Sort by two keys: `key=lambda x: (-x[1], x[0])`. Or sort by letter first, then by count with `reverse=True`: Python's sort keeps ties in order.",
+              "`{:>3}` right-aligns in a width of 3."],
+        solution=f'''f = open("{SEA_FILE}", "r", encoding="utf-8")
+n = int(input())
+
+counts = {{}}
+for c in "abcdefghijklmnopqrstuvwxyz":
+    counts[c] = 0
+
+for i in range(n):
+    line = f.readline().lower()
+    for c in line:
+        if "a" <= c <= "z":
+            counts[c] = counts[c] + 1
+f.close()
+
+items = sorted(counts.items(), key=lambda x: (-x[1], x[0]))
+for letter, num in items:
+    print("{{}} count is {{:>3}}".format(letter, num))
+''',
+        tests=[("10", True), ("100", True), ("1", True), ("10", True, {SEA_FILE: SEA_B}), ("5", False),
+               ("2", False, {SEA_FILE: SEA_C}), ("3", False, {SEA_FILE: SEA_C}), ("50", False, {SEA_FILE: SEA_C})])
+
 # ---------------------------------------------------------------- difficulty: 1 easy, 2 medium, 3 hard
 # Problems are listed easiest first inside each module and each plan day.
 
@@ -945,6 +1226,8 @@ DIFFICULTY = {
     "factorial-recursive": 2,
     "pf-sensor": 2, "pf-sports": 3, "max-temperature": 2, "poem-stats": 2, "class-averages": 3,
     "pf-caesar": 3, "caesar-decrypt": 2,
+    "fn-triangle": 1, "fn-random": 1, "fn-width": 2, "fn-arith": 1, "fn-leibniz": 2, "fn-dollar-yuan": 2,
+    "fn-train-seat": 2, "fn-dedupe-sort": 1, "fn-phonebook": 1, "fn-letter-count": 3,
 }
 
 # ---------------------------------------------------------------- 7-day plan
@@ -1004,7 +1287,8 @@ def run(solution, stdin, files, override=None):
         for name, content in {**{n: FILES[n] for n in files}, **(override or {})}.items():
             Path(tmp, name).write_text(content, encoding="utf-8", newline="\n")
         env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
-        out = subprocess.run([sys.executable, "-I", "-c", solution], input=stdin + "\n" if stdin else "",
+        # -I ignores PYTHONUTF8/PYTHONIOENCODING, so ask for UTF-8 with -X (output like "¥" or "Sánchez")
+        out = subprocess.run([sys.executable, "-I", "-X", "utf8", "-c", solution], input=stdin + "\n" if stdin else "",
                              capture_output=True, text=True, encoding="utf-8", cwd=tmp, env=env, timeout=30)
     if out.returncode != 0 or out.stderr:
         raise SystemExit(f"reference solution failed on input {stdin!r}:\n{out.stderr}")
@@ -1054,7 +1338,8 @@ def build():
                 day[key] = sorted(day[key], key=DIFFICULTY.get)
     module_order = [m["id"] for m in MODULES]
     order = {pid: n for n, pid in enumerate(ids)}
-    problems.sort(key=lambda p: (module_order.index(p["module"]), p["difficulty"], order[p["id"]]))
+    # The 2024 final keeps the exam's order (final=1..10); everything else is easiest first.
+    problems.sort(key=lambda p: (module_order.index(p["module"]), p.get("final", 0), p["difficulty"], order[p["id"]]))
 
     js = ("// Generated by tools/build_problems.py. Edit that file, then run it again.\n"
           f"export const modules = {json.dumps(MODULES, ensure_ascii=False, indent=1)};\n"

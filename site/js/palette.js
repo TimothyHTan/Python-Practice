@@ -53,7 +53,7 @@ async function loadBase() {
     ...recipes.map((r) => ({ kind: 'fn', title: r.title, where: `Function finder · ${cat[r.cat]}`, keys: r.keys, code: r.code,
       text: r.note, output: r.output, href: `learn.html#r-${r.id}` })),
     ...lessonDocs.map((d) => ({ kind: 'lesson', title: d.title, where: d.where, keys: '', code: d.code, text: d.text, href: `learn.html#${d.id}` })),
-    ...problems.map((p) => ({ kind: 'problem', title: p.title, where: `Practice · ${mod[p.module]}${p.school ? ` · Pre-final ${p.school}` : ''}`,
+    ...problems.map((p) => ({ kind: 'problem', title: p.title, where: `Practice · ${mod[p.module]}${p.school ? ` · Pre-final ${p.school}` : ''}${p.final ? ` · 2024 final ${p.final}` : ''}`,
       keys: (p.tips ?? []).join(' '), code: '', text: p.description.join(' '), href: `practice.html#${p.id}` })),
   ];
 }
