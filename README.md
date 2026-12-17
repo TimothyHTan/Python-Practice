@@ -2,10 +2,10 @@
 
 A local website for practising Python before an exam. It has practice problems that grade your code in the
 browser, step-by-step lessons, a 7-day plan, a progress page that tracks your mistakes, notes, and an AI
-helper that gives hints through the Claude Code or Codex CLI.
+helper that gives hints through the Claude Code, Codex, or Antigravity CLI.
 
 Everything runs on your own computer. A small Python server (`site/server.py`) serves the pages, saves your work
-to a folder in Documents, and passes AI questions to the `claude` or `codex` command.
+to a folder in Documents, and passes AI questions to the `claude`, `codex`, or `agy` command.
 
 ## What you need
 
@@ -13,9 +13,11 @@ to a folder in Documents, and passes AI questions to the `claude` or `codex` com
 - **Git**, to download the project
 - A modern browser (Chrome, Edge or Firefox)
 - An internet connection: your code runs in the browser with Pyodide, which loads from a CDN along with the fonts and the code editor
-- **Optional:** an AI command-line tool for the AI helper (hints, plan checks, chat). Either one works:
-  [Claude Code](https://docs.claude.com/en/docs/claude-code) (needs a Claude account) or
-  [Codex](https://github.com/openai/codex) (needs a ChatGPT account). Everything else works without them.
+- **Optional:** an AI command-line tool for the AI helper (hints, plan checks, chat). Any of these work:
+  [Claude Code](https://docs.claude.com/en/docs/claude-code) (Claude account),
+  [Codex](https://github.com/openai/codex) (ChatGPT account), or
+  [Antigravity (`agy`)](https://antigravity.google) (Google account, including multiple accounts signed in via T3 Code).
+  Everything else works without them.
 
 ---
 
@@ -133,8 +135,8 @@ Click **Settings** in the top bar:
   It sits apart from the project, so a `git pull` never touches your work, and clearing the browser doesn't lose it either.
   Switching to an empty folder copies your saved work over. The choice is stored in `site/settings.local.json`,
   which git ignores.
-- **AI helper:** picks the AI tool (Claude Code or Codex), shows whether it is installed, and sets the default
-  model and effort. The model list follows the tool you pick.
+- **AI helper:** picks the AI tool (Claude Code, Codex, or any Antigravity account signed in via T3 Code / `agy`),
+  shows whether it is installed, and sets the default model and effort. The model list follows the tool you pick.
 
 ## The AI helper and your account
 
@@ -154,8 +156,12 @@ route each tool uses.
   tokens of instructions. Your own hooks, plugins, MCP servers and memory files are skipped.
 - **Codex:** runs `codex exec` read-only with Codex's tools switched off and short instructions (about 5,500 tokens
   instead of 15,000), without your `~/.codex/config.toml`. It still uses your Codex login.
+- **Antigravity:** runs `agy acp` (Agent Client Protocol) against each Antigravity account configured in T3 Code
+  (`~/.t3/userdata/settings.json` and `~/.t3/userdata/providers/antigravity/`), or a standalone `~/.gemini` login
+  if T3 Code has none. Every Antigravity account in T3 Code appears as its own option in **Settings → AI tool**,
+  with its live model list cached in `site/antigravity_models.local.json` (ignored by git).
 
-Both run from the same empty folder every time, so repeated questions can reuse the prompt cache.
+All of them run from the same empty folder every time, so repeated questions can reuse the prompt cache.
 
 **Free and paid Codex accounts both work:** when you pick Codex, the server checks which models your account can run
 by sending each listed model a tiny "Reply OK" prompt in the background (5–30 seconds). A free account then only sees

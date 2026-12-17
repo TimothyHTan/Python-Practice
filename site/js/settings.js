@@ -32,15 +32,19 @@ const COMMAND = { claude: 'claude', codex: 'codex' };
 function showAi() {
   const path = info.clis[info.provider], name = info.providers[info.provider];
   const ready = info.ready[info.provider];
+  const cmd = COMMAND[info.provider] ?? 'agy';
   $('ai-status').innerHTML = info.proxy
     ? `Route: ${esc(info.route)}.`
-    : path
+    : ready && path
       ? `Using ${esc(name)} at <code>${esc(path)}</code>. Route: ${esc(info.route)}.${info.hint ? ' ' + esc(info.hint) : ''}`
-      : `${esc(name)} was not found on PATH. Install it (see the README), run <code>${COMMAND[info.provider]}</code> once to log in, then restart the server.`;
+      : path && info.antigravity
+        ? `${esc(name)} CLI found at <code>${esc(path)}</code>, but this account is not signed in. Sign in to ${esc(name)} in T3 Code (or run <code>agy</code>), then reload.`
+        : `${esc(name)} was not found on PATH. Install it (see the README), run <code>${esc(cmd)}</code> once to log in, then restart the server.`;
   $('ai-status').dataset.state = ready ? 'ok' : 'bad';
-  for (const opt of $('ai-provider').options) {
-    opt.textContent = info.providers[opt.value] + (info.ready[opt.value] ? '' : ' (not installed)');
-  }
+  $('ai-provider').innerHTML = Object.entries(info.providers).map(([id, label]) => {
+    const suffix = info.ready[id] ? '' : info.clis[id] ? ' (not signed in)' : ' (not installed)';
+    return `<option value="${esc(id)}">${esc(label + suffix)}</option>`;
+  }).join('');
   $('ai-provider').value = info.provider;
   $('ai-model').innerHTML = '<option value="">Default</option>'
     + info.models.map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('');
@@ -53,8 +57,18 @@ function showAi() {
 
   // Codex: the server tries each model once, so a free account only sees the models it can run.
   const codex = info.provider === 'codex' && ready;
-  $('ai-scan').hidden = $('ai-models').hidden = !codex;
+  const agy = info.antigravity && ready;
+  $('ai-scan').hidden = !(codex || agy);
+  $('ai-scan').textContent = agy ? 'Refresh models' : 'Scan again';
+  $('ai-models').hidden = !(codex || agy);
   $('ai-scan').disabled = info.scanning;
+  if (agy) {
+    $('ai-models').innerHTML = info.models.length
+      ? `Available models: ${info.models.map(([, label]) => esc(label)).join(', ')}.`
+      : `Could not load models for ${esc(name)}. Press Refresh models, or check that you are signed in via T3 Code.`;
+    $('ai-models').dataset.state = info.models.length ? 'ok' : 'bad';
+    return;
+  }
   if (!codex) return;
   $('ai-models').innerHTML = info.scanning
     ? 'Checking which Codex models your account can use (sends each one a tiny test prompt, about 30 seconds)…'
@@ -75,7 +89,12 @@ $('ai-provider').addEventListener('change', async () => {
   try { info = await api('/api/settings', { ai: $('ai-provider').value }); showAi(); } catch (e) { fail($('ai-status'), e); }
 });
 $('ai-scan').addEventListener('click', async () => {
-  try { info = await api('/api/settings', { scan: true }); showAi(); } catch (e) { fail($('ai-models'), e); }
+  $('ai-scan').disabled = true;
+  if (info?.antigravity) {
+    $('ai-models').textContent = 'Refreshing Antigravity models…';
+    delete $('ai-models').dataset.state;
+  }
+  try { info = await api('/api/settings', { scan: true }); showAi(); } catch (e) { fail($('ai-models'), e); $('ai-scan').disabled = false; }
 });
 
 async function setFolder(folder) {
